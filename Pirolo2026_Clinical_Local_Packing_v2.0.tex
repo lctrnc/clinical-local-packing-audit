@@ -1,0 +1,551 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================
+% ENCODING, FONTS AND PAGE GEOMETRY
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+
+% ============================================================
+% MATHEMATICS, FIGURES, TABLES AND CODE
+% ============================================================
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+
+% ============================================================
+% GENERAL VISUAL STYLE (Official Manuscript Palette)
+% ============================================================
+\definecolor{mainblue}{RGB}{40,75,110}
+\definecolor{lightblue}{RGB}{230,238,246}
+\definecolor{darkgreen}{RGB}{55,105,75}
+
+\setlength{\parskip}{5pt plus 1.5pt minus 1pt}
+\onehalfspacing
+
+% ============================================================
+% HYPERLINKS
+% ============================================================
+\usepackage[
+    colorlinks=true,
+    linkcolor=mainblue,
+    citecolor=mainblue,
+    urlcolor=mainblue
+]{hyperref}
+
+% ============================================================
+% HEADERS AND FOOTERS
+% ============================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Clinical Local Packing Audit}}
+\fancyhead[R]{\small\textit{\leftmark}}
+\fancyfoot[C]{\thepage}
+\fancyfoot[L]{\tiny Andr\'es Sebasti\'an Pirolo}
+\fancyfoot[R]{\tiny Version 2.0}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+% ============================================================
+% SECTION FORMATTING (Emulating titlesec without titlesec.sty)
+% ============================================================
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.0ex \@plus -1ex \@minus -.2ex}%
+  {1.6ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{mainblue}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.4ex \@plus -.8ex \@minus -.2ex}%
+  {1.1ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{mainblue}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-1.8ex \@plus -.5ex \@minus -.2ex}%
+  {0.8ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
+
+% ============================================================
+% MANUSCRIPT METADATA
+% ============================================================
+\title{
+    \color{mainblue}\bfseries
+    Frozen Local Side-Chain Packing in Clinical Variant Triage
+    \\[0.4em]
+    \large An External Audit and Independent 20-Gene Prospective Replication Against ESM-2 650M and AlphaMissense
+}
+
+\author{
+    Andr\'es Sebasti\'an Pirolo\thanks{
+        Corresponding author:
+        \href{mailto:andrespirolo@gmail.com}{andrespirolo@gmail.com}
+    }
+    \\
+    \small Independent Researcher, Buenos Aires, Argentina
+    \\
+    \small ORCID: \href{https://orcid.org/0009-0004-3899-1222}{0009-0004-3899-1222}
+}
+
+\date{
+    December 6, 2026
+    \\
+    \small Version 2.0
+    \\
+    \small Concept DOI: \href{https://doi.org/10.5281/zenodo.24900786}{10.5281/zenodo.24900786}
+    \\
+    \small Companion ProteinGym v4.0 Study: \href{https://doi.org/10.5281/zenodo.24881771}{10.5281/zenodo.24881771}
+}
+
+\begin{document}
+
+% ============================================================
+% PAGE 1: DEDICATED TITLE PAGE
+% ============================================================
+\begingroup\singlespacing
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+Deep protein language models and structure-aware neural predictors are widely evaluated for clinical missense variant prioritization, yet an elementary physical baseline remains under-audited: how much of their discrimination on human disease genes is already explained by frozen local side-chain packing, and do structure-aware clinical predictors saturate that signal? Here we conduct an external exploratory validation of an untrained local packing baseline derived previously on deep mutational scanning benchmarks, evaluating it with frozen parameters against both a sequence-only 650-million-parameter language model and AlphaMissense across twenty-seven curated human Mendelian and oncology disease genes in ClinVar. Alone, zero-parameter local side-chain packing captures roughly ninety-five percent of the gene-averaged receiver-operating discrimination of both neural models, with multiplicative burial adding a small but consistent margin over a fixed additive superposition. When fused in an untuned equal-weight ensemble, local packing provides modest, domain-dependent complementarity to the sequence-only language model---concentrated in folded domains and absent in intrinsically disordered regions---whereas global receiver-operating discrimination against structure-aware AlphaMissense is already saturated, degrading in disordered segments and gain-of-function controls while consistently sharpening high-specificity top-rank pathogenicity precision at low false-positive rates and in prevalence-balanced precision-recall. Crucially, fixing these two tail metrics in advance and testing them on a disjoint prospective replication panel of twenty additional human disease genes with strict benign-count floors reproduces both the clean global receiver-operating null and the significant low-false-positive-rate precision gain. An additional exploratory apo-monomer audit across six biochemical classes further maps where monomeric geometry succeeds and where missing cofactors or multimeric interfaces limit its scope.
+\end{abstract}
+
+\vspace{0.25cm}
+\noindent\textbf{Keywords:} Clinical Variant Triage; ClinVar; AlphaMissense; ESM-2; Weighted Contact Number; BLOSUM62; AlphaFold2 pLDDT; Zero-Shot Missense Prediction.
+
+\vspace{0.15cm}
+\noindent\textbf{Subject Classification:} Quantitative Biology (q-bio.BM); Medical Genetics; Structural Bioinformatics.
+\endgroup
+
+\clearpage
+
+% ============================================================
+% SECTION 1: INTRODUCTION
+% ============================================================
+\section{Introduction}
+
+Interpreting the clinical significance of rare missense variants remains a central challenge in medical genetics. Because experimental functional characterization covers only a small fraction of human disease genes, computational predictors---spanning unsupervised sequence-only protein language models (PLMs) such as \texttt{ESM-2}~\cite{Lin2023} and structure-conditioned clinical predictors such as \texttt{AlphaMissense}~\cite{Cheng2023}---play a major role in prioritizing Variants of Uncertain Significance (VUS) in curated clinical repositories such as ClinVar~\cite{Landrum2020}.
+
+In a companion biophysical audit across all 217 official ProteinGym v1.3 deep mutational scanning (DMS) assays and 90 external \textit{de novo} designed proteins~\cite{Pirolo2026}, we showed that a strictly local, untrained side-chain burial baseline (\texttt{BurB62\_c6}) combining 12\,\AA{} side-chain Weighted Contact Number (WCN)~\cite{Lin2008,Marcos2015} with shifted BLOSUM62 substitution penalties~\cite{Henikoff1992} matches or surpasses roughly half of the official zero-shot leaderboard and improves twelve foundation and evolutionary architectures on single mutants. Because its only two hyperparameters ($R=12\,\text{\AA}$ and $c=6$) were fixed strictly on laboratory DMS benchmarks~\cite{Notin2023}, human clinical variant databases offer an independent out-of-domain test of whether local packing transfers to clinical pathogenicity---and critically, whether a structure-aware clinical model such as \texttt{AlphaMissense} already saturates this local burial signal.
+
+Evaluating zero-shot biophysical operators on human clinical cohorts requires strict statistical hygiene. First, human disease genes span heterogeneous mechanisms: compact loss-of-function enzymes destabilized by core burial disruption contrast sharply with intrinsically disordered regions, multimeric sarcomeric complexes, and gain-of-function signaling regulators invisible to an apo-monomer AlphaFold2 structure~\cite{Jumper2021}. Second, variant counts vary by more than thirty-fold across genes, causing gene-averaged and variant-weighted metrics to diverge whenever heavily sequenced multidomain genes dominate variant totals, while gene-averaged precision-recall (PR-AUC) is inflated by high per-gene pathogenic prevalence. Third, testing multiple pairwise contrasts requires family-wise error control (Holm--Bonferroni) alongside gene-level bootstrap confidence intervals rather than uncorrected nominal $p$-values, and ClinVar labels themselves are not independent of computational predictors due to ACMG/AMP \textit{in silico} (PP3) and population-frequency curation criteria.
+
+Here we report an external exploratory audit of frozen \texttt{BurB62\_c6} against both sequence-only \texttt{ESM-2 650M} and structure-aware \texttt{AlphaMissense} across 27 curated human Mendelian and oncology disease genes (21,874 ClinVar Pathogenic and Benign missense variants), paired with pure-contact and fixed-additive controls, gene-averaged and variant-weighted aggregations, 2,000-replicate gene-level bootstrap 95\% confidence intervals, Holm--Bonferroni multiplicity adjustment, and residue-level AlphaFold2 $\mathrm{pLDDT} \ge 70$ versus $< 70$ structural-order stratification. We supplement this primary audit with an exploratory apo-monomer stratification across 35 human conjugated proteins spanning six biochemical classes (22,751 variants) to map the physical boundary conditions of monomeric local packing.
+
+\clearpage
+
+% ============================================================
+% SECTION 2: MATHEMATICAL FORMULATION AND CLINICAL PROTOCOL
+% ============================================================
+\section[Methodology]{Mathematical Formulation and Clinical Protocol}
+
+\subsection{Frozen Local Packing Baseline and Fixed Structural Controls}
+
+All parameters of the local packing operator are held strictly frozen at the values established on ProteinGym v1.3~\cite{Pirolo2026}, with zero refitting on ClinVar. Given an AlphaFold2 monomeric structure~\cite{Jumper2021}, let $\mathbf{r}_i \in \mathbb{R}^3$ denote the three-dimensional coordinates of the side-chain $\mathrm{C}\beta$ atom of residue $i$ (substituting $\mathrm{C}\alpha$ for glycine). The Gaussian Weighted Contact Number at physical scale $R = 12\,\text{\AA}$ is defined as:
+
+\begin{equation}
+W_i = \sum_{j \neq i} \exp\!\left( -\frac{\|\mathbf{r}_i - \mathbf{r}_j\|_2^2}{R^2} \right), \qquad R = 12\,\text{\AA}.
+\label{eq:wcn12}
+\end{equation}
+
+For a missense substitution $(i, a \to b)$ mutating wild-type residue $a$ to mutant residue $b$ at position $i$, let $B(a,b)$ denote the standard BLOSUM62 log-odds entry~\cite{Henikoff1992}. The frozen multiplicative fitness score is defined as:
+
+\begin{equation}
+S_{\mathrm{Bur}}(i, a \to b) = W_i \cdot \bigl( B(a,b) - c \bigr), \qquad c = 6.
+\label{eq:burb62}
+\end{equation}
+
+Clinical pathogenicity risk is scored as $-S_{\mathrm{Bur}}(i, a \to b)$ so that higher values indicate greater predicted pathogenicity. To isolate whether multiplicative coupling adds signal beyond linear superposition, we evaluate two matched zero-training controls within each gene $g$: pure contact density and a fixed-weight additive baseline whose weights ($0.6 / 0.4$) are held fixed without tuning on ClinVar:
+
+\begin{equation}
+S_{\mathrm{WCN}}(i) = -W_i,
+\label{eq:wcn_ctrl}
+\end{equation}
+
+\begin{equation}
+S_{\mathrm{Add}}(i, a \to b) = 0.6\, z_g(-W_i) + 0.4\, z_g\!\bigl(B(a,b)\bigr),
+\label{eq:add_ctrl}
+\end{equation}
+
+\noindent where $z_g(\cdot)$ denotes per-gene standardization to zero mean and unit standard deviation across the evaluated ClinVar variants of gene $g$.
+
+\subsection{Neural Comparators and Untuned Equal-Weight Ensembles}
+
+We benchmark frozen \texttt{Bur\_c6} against two distinct neural paradigms on the exact same 21,874 ClinVar variants:
+
+\begin{enumerate}
+    \item \textbf{Sequence-Only Protein Language Model (\texttt{ESM-2 650M}):} We compute wild-type marginal log-likelihood ratios using \texttt{facebook/esm2\_t33\_650M\_UR50D}~\cite{Lin2023} in \texttt{FP16} with centered 1,022-residue overlapping windows for long proteins:
+    \begin{equation}
+    S_{\mathrm{ESM2}}(i, a \to b) = \log P_{\mathrm{ESM2}}(x_i = b \mid \mathbf{x}) - \log P_{\mathrm{ESM2}}(x_i = a \mid \mathbf{x}).
+    \label{eq:esm2_llr}
+    \end{equation}
+    \item \textbf{Structure-Aware Clinical Predictor (\texttt{AlphaMissense}):} We retrieve official precomputed continuous pathogenicity scores $S_{\mathrm{AM}}(i, a \to b) \in [0,1]$ from the EMBL-EBI AlphaFoldDB \texttt{aa-substitutions.csv} endpoint~\cite{Cheng2023}. Because AlphaFoldDB updated its canonical PDB files from \texttt{model\_v4} (used during the initial \texttt{ESM-2} run) to \texttt{model\_v6} (used during the \texttt{AlphaMissense} run), we report the matched \texttt{Bur\_c6} baseline for both releases explicitly ($0.7521$ on v4 vs.\ $0.7474$ on v6 across the identical 21,874 variants).
+\end{enumerate}
+
+To test orthogonal complementarity without optimizing any mixing parameter $\lambda$ on ClinVar, all ensembles use a fixed, untuned 1:1 standardized sum ($\lambda = 1$):
+
+\begin{equation}
+R_{\mathrm{ESM2}+M}(i, a \to b) = z_g\!\bigl(-S_{\mathrm{ESM2}}\bigr) + z_g\!\bigl(-S_{M}\bigr), \qquad M \in \{\mathrm{WCN}, \mathrm{Add}, \mathrm{Bur}\},
+\label{eq:ens_esm}
+\end{equation}
+
+\begin{equation}
+R_{\mathrm{AM}+M}(i, a \to b) = z_g\!\bigl(S_{\mathrm{AM}}\bigr) + z_g\!\bigl(-S_{M}\bigr), \qquad M \in \{\mathrm{WCN}, \mathrm{Bur}\}.
+\label{eq:ens_am}
+\end{equation}
+
+\subsection{Curated Disease Cohorts, Exclusions, and Statistical Protocol}
+
+Single-substitution missense variants were retrieved programmatically via the EBI Proteins Variation API (ClinVar source) and filtered to canonical wild-type matches with definitive assertions---Pathogenic/Likely Pathogenic ($y = 1$) versus Benign/Likely Benign ($y = 0$), excluding VUS and conflicting records.
+
+\begin{itemize}
+    \item \textbf{Primary Cohort (27 Curated Human Disease Genes, 21,874 variants):} Assembled across four mechanistic panels combining a subset of ACMG Secondary Findings genes with classic Mendelian metabolic/lysosomal enzymes and gain-of-function controls: \texttt{Metabolic\_Lipid} ($n=8$: \textit{LDLR, NPC1, LPL, ABCA1, PAH, GAA, GLA, GBA1}), \texttt{Hereditary\_Cancer} ($n=8$: \textit{TP53, BRCA1, MLH1, MSH2, MSH6, PTEN, VHL, STK11}), \texttt{Cardio\_Channel} ($n=7$: \textit{MYBPC3, LMNA, TNNT2, TNNI3, KCNQ1, KCNH2, SCN5A}), and \texttt{GoF\_Control} ($n=4$: \textit{PCSK9, BRAF, KRAS, RET}). Note that several metabolic and oncogenic genes (\textit{PAH, GBA1, ABCA1, LPL, NPC1, BRAF, KRAS}) are outside the ACMG SF v3.2 list; accordingly, we treat this cohort strictly as a curated exploratory validation panel rather than an unbiased population-wide clinical benchmark. One initially nominated gene (\textit{FBN1}) returned HTTP 404 from single-file AlphaFoldDB endpoints due to $>2{,}700$-residue fragment chunking and was excluded prior to scoring.
+    \item \textbf{Exploratory Cohort (35 Human Conjugated Proteins, 22,751 variants):} A secondary panel spanning six classical conjugated protein classes---Lipoproteins ($n=6$), Glycoproteins ($n=6$), Phosphoproteins ($n=6$), Metalloproteins ($n=5$; \textit{SOD1} excluded for $<5$ benign variants), Chromoproteins ($n=6$), and Nucleoproteins ($n=6$)---evaluated purely as an exploratory apo-monomer structural stratification rather than a causal test of prosthetic-group chemistry.
+\end{itemize}
+
+Because multiple variants at the same residue share an identical $W_i$, primary inference operates at the gene level ($G = 27$). We report both unweighted gene means and variant-weighted averages:
+
+\begin{equation}
+\Delta_{A,B} = \frac{1}{G} \sum_{g=1}^{G} \bigl( M_A(g) - M_B(g) \bigr), \qquad M_{\mathrm{weighted}} = \frac{\sum_{g=1}^{G} N_g M(g)}{\sum_{g=1}^{G} N_g},
+\label{eq:aggregations}
+\end{equation}
+
+\noindent together with 2,000-replicate gene-level bootstrap 95\% confidence intervals, two-sided Wilcoxon signed-rank $p$-values, and Holm--Bonferroni family-wise adjusted $p$-values ($p_{\mathrm{Holm}}$) within each test family (9 comparisons in the \texttt{ESM-2}/control family and 6 comparisons in the \texttt{AlphaMissense} family). Structural-order stratification partitions variants at AlphaFold2 $\mathrm{pLDDT} \ge 70$ (folded domains; 27 genes, 15,073 variants) versus $\mathrm{pLDDT} < 70$ (disordered/low-confidence regions; 23--26 genes with both classes represented, 6,771--6,790 variants depending on AFDB v4 vs.\ v6 confidence updates).
+
+% ============================================================
+% SECTION 3: RESULTS ON THE 27-GENE CURATED CLINICAL COHORT
+% ============================================================
+\section[27-Gene Clinical Results]{Results on the 27-Gene Curated Disease Cohort}
+
+\subsection{Head-to-Head Discrimination: Frozen Packing vs.\ ESM-2 650M and AlphaMissense}
+
+Table~\ref{tab:genes_27} details per-gene ROC-AUC across all 27 curated human disease genes (21,874 ClinVar variants), and Figure~\ref{fig:panels_v11} compares all five models across the metabolic/lipid panel and the four disease classes. Across the 27 genes, standalone zero-parameter \texttt{Bur\_c6} achieves a gene-mean ROC-AUC of $0.7521$ on AFDB v4 ($0.7474$ on AFDB v6), reaching $96.2\%$ of sequence-only \texttt{ESM-2 650M} ($0.7822$) and $94.4\%$ of structure-aware \texttt{AlphaMissense} ($0.7916$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{clin_fig1_panels_v11.pdf}
+    \caption{\textbf{Frozen local packing vs.\ ESM-2 650M and AlphaMissense across 27 curated human disease genes (21,874 ClinVar variants).} Left: gene-by-gene ROC-AUC on the eight folded metabolic and lipid-transport genes, where \texttt{AM+Bur} improves over \texttt{AlphaMissense} on 7 of 8 genes (panel mean $0.844 \to 0.864$). Right: class-averaged ROC-AUC across all four curated panels, showing that local packing lifts sequence-only \texttt{ESM-2} in folded panels while structure-aware \texttt{AlphaMissense} already saturates global ROC-AUC and degrades when combined with monomeric burial on sarcomeric and gain-of-function panels.}
+    \label{fig:panels_v11}
+\end{figure}
+
+Comparing the two neural architectures side-by-side reveals a clear physical dichotomy:
+\begin{itemize}
+    \item \textbf{Complementarity to Sequence-Only \texttt{ESM-2 650M}:} Adding frozen \texttt{Bur\_c6} to \texttt{ESM-2 650M} in an untuned 1:1 ensemble raises gene-mean ROC-AUC from $0.7822$ to $0.7975$ ($\Delta = +0.0153$, 20/27 wins), with the strongest class-level lift in \texttt{Metabolic\_Lipid} ($0.842 \to 0.877$, $\Delta = +0.035$) and compact folded tumor suppressors (\textit{TP53} $+0.068$, \textit{VHL} $+0.045$, \textit{STK11} $+0.040$) or ion channels (\textit{KCNQ1} $+0.072$, \textit{KCNH2} $+0.061$).
+    \item \textbf{Saturation of Structure-Aware \texttt{AlphaMissense}:} \texttt{AlphaMissense} outperforms standalone \texttt{Bur\_c6} by $+0.0442$ gene-mean ROC-AUC (20/27 wins, bootstrap 95\% CI $[+0.0158, +0.0739]$, $p_{\mathrm{Holm}} = 7.65 \times 10^{-3}$). Because \texttt{AlphaMissense} already encodes AlphaFold2 three-dimensional structure internally, untuned 1:1 fusion (\texttt{AM+Bur}) yields zero global ROC-AUC gain ($0.7916 \to 0.7903$, $\Delta = -0.0013$, 95\% CI $[-0.0182, +0.0143]$, 17/27 wins, $p_{\mathrm{Holm}} = 0.870$). Notably, however, \texttt{AM+Bur} still improves 7 of 8 \texttt{Metabolic\_Lipid} genes ($0.844 \to 0.864$, $\Delta = +0.019$, including \textit{GBA1} $+0.089$, \textit{PAH} $+0.035$, \textit{GAA} $+0.022$, \textit{NPC1} $+0.021$) and folded tumor suppressors (\textit{PTEN} $+0.040$, \textit{STK11} $+0.020$, \textit{TP53} $+0.018$, \textit{VHL} $+0.012$), while suffering sharp drops in gain-of-function \textit{PCSK9} ($-0.147$), sarcomeric \textit{TNNI3} ($-0.107$), and disordered DNA-repair genes (\textit{MSH2} $-0.033$, \textit{BRCA1} $-0.022$, \textit{MSH6} $-0.018$).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Per-gene ROC-AUC across 27 curated human disease genes (21,874 ClinVar variants). \texttt{Bur\_c6} is shown on AFDB v6 (matching \texttt{AlphaMissense}); \texttt{ESM-2 650M} and \texttt{ESM2+Bur} were scored on AFDB v4 (\texttt{Bur\_c6} gene mean $0.7521$ vs.\ $0.7474$ on v6).}
+\label{tab:genes_27}
+\resizebox{0.98\linewidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+\textbf{Gene} & \textbf{Disease Panel} & \textbf{$N$} & \textbf{Bur\_c6 (v6)} & \textbf{ESM-2 650M} & \textbf{ESM2+Bur} & \textbf{AlphaMissense} & \textbf{AM+Bur} & \textbf{$\Delta_{\mathrm{AM}}$} \\
+\midrule
+\textit{LDLR}   & Metabolic\_Lipid   & 1,148 & 0.832 & 0.905 & \textbf{0.919} & 0.900 & 0.904 & $+0.005$ \\
+\textit{NPC1}   & Metabolic\_Lipid   &   402 & 0.819 & 0.847 & \textbf{0.863} & 0.828 & 0.850 & $+0.021$ \\
+\textit{LPL}    & Metabolic\_Lipid   &   154 & 0.817 & \textbf{0.897} & 0.884 & 0.860 & 0.870 & $+0.010$ \\
+\textit{ABCA1}  & Metabolic\_Lipid   &   209 & 0.828 & 0.847 & 0.889 & 0.894 & \textbf{0.895} & $+0.001$ \\
+\textit{PAH}    & Metabolic\_Lipid   &   590 & 0.876 & 0.813 & 0.888 & 0.858 & \textbf{0.893} & $+0.035$ \\
+\textit{GAA}    & Metabolic\_Lipid   &   487 & 0.792 & 0.835 & \textbf{0.835} & 0.789 & 0.810 & $+0.022$ \\
+\textit{GLA}    & Metabolic\_Lipid   &   465 & 0.869 & 0.853 & 0.899 & \textbf{0.945} & 0.915 & $-0.030$ \\
+\textit{GBA1}   & Metabolic\_Lipid   &   246 & 0.819 & 0.742 & \textbf{0.838} & 0.683 & 0.772 & $+0.089$ \\
+\midrule
+\textit{TP53}   & Hereditary\_Cancer & 1,172 & 0.868 & 0.798 & 0.866 & 0.879 & \textbf{0.897} & $+0.018$ \\
+\textit{BRCA1}  & Hereditary\_Cancer & 4,375 & 0.617 & \textbf{0.658} & 0.625 & 0.643 & 0.621 & $-0.022$ \\
+\textit{MLH1}   & Hereditary\_Cancer & 1,273 & 0.674 & 0.723 & \textbf{0.729} & 0.712 & 0.713 & $+0.001$ \\
+\textit{MSH2}   & Hereditary\_Cancer & 2,461 & 0.581 & \textbf{0.692} & 0.666 & 0.666 & 0.634 & $-0.033$ \\
+\textit{MSH6}   & Hereditary\_Cancer & 2,933 & 0.618 & 0.672 & 0.655 & \textbf{0.675} & 0.657 & $-0.018$ \\
+\textit{PTEN}   & Hereditary\_Cancer &   718 & 0.797 & 0.819 & \textbf{0.837} & 0.772 & 0.812 & $+0.040$ \\
+\textit{VHL}    & Hereditary\_Cancer &   609 & 0.875 & 0.858 & 0.903 & 0.909 & \textbf{0.921} & $+0.012$ \\
+\textit{STK11}  & Hereditary\_Cancer &   467 & 0.785 & 0.776 & \textbf{0.816} & 0.785 & 0.805 & $+0.020$ \\
+\midrule
+\textit{MYBPC3} & Cardio\_Channel    &   473 & 0.680 & 0.730 & \textbf{0.735} & 0.695 & 0.695 & $+0.000$ \\
+\textit{LMNA}   & Cardio\_Channel    &   492 & 0.765 & 0.846 & \textbf{0.867} & 0.863 & 0.848 & $-0.015$ \\
+\textit{TNNT2}  & Cardio\_Channel    &   135 & 0.613 & \textbf{0.846} & 0.787 & 0.784 & 0.769 & $-0.015$ \\
+\textit{TNNI3}  & Cardio\_Channel    &   122 & 0.595 & \textbf{0.868} & 0.753 & 0.858 & 0.752 & $-0.107$ \\
+\textit{KCNQ1}  & Cardio\_Channel    &   483 & 0.863 & 0.813 & 0.885 & 0.874 & \textbf{0.896} & $+0.022$ \\
+\textit{KCNH2}  & Cardio\_Channel    &   617 & 0.818 & 0.740 & 0.801 & 0.802 & \textbf{0.826} & $+0.024$ \\
+\textit{SCN5A}  & Cardio\_Channel    &   354 & 0.752 & 0.720 & 0.746 & \textbf{0.778} & 0.775 & $-0.003$ \\
+\midrule
+\textit{PCSK9}  & GoF\_Control       &   200 & 0.403 & 0.574 & 0.514 & \textbf{0.613} & 0.466 & $-0.147$ \\
+\textit{BRAF}   & GoF\_Control       &   260 & 0.836 & 0.845 & \textbf{0.863} & 0.858 & 0.860 & $+0.002$ \\
+\textit{KRAS}   & GoF\_Control       &   121 & 0.750 & 0.740 & \textbf{0.787} & 0.730 & 0.783 & $+0.053$ \\
+\textit{RET}    & GoF\_Control       &   908 & 0.636 & 0.664 & 0.679 & \textbf{0.721} & 0.698 & $-0.023$ \\
+\midrule
+\textbf{Mean}   & \textbf{All 27 Genes} & \textbf{21,874} & \textbf{0.7474} & \textbf{0.7822} & \textbf{0.7975} & \textbf{0.7916} & \textbf{0.7903} & \textbf{$-$0.0013} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Aggregation Sensitivity, Additive Controls, and Holm-Adjusted Inference}
+
+Table~\ref{tab:global_controls} contrasts unweighted gene means against variant-weighted averages across all models, and Table~\ref{tab:bootstrap_holm} reports paired gene-level 2,000-replicate bootstrap 95\% confidence intervals, two-sided Wilcoxon $p$-values, and Holm--Bonferroni adjusted $p$-values ($p_{\mathrm{Holm}}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Global discrimination across 27 curated human disease genes (21,874 variants): unweighted gene mean versus variant-weighted mean for ROC-AUC and PR-AUC.}
+\label{tab:global_controls}
+\resizebox{0.92\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{ROC-AUC (Gene Mean)} & \textbf{ROC-AUC (Weighted)} & \textbf{PR-AUC (Gene Mean)} & \textbf{PR-AUC (Weighted)} \\
+\midrule
+\texttt{WCN12} (AFDB v4)        & 0.7151 & 0.6980 & ---    & ---    \\
+\texttt{Add} ($0.6z(-W)+0.4z(B)$) & 0.7463 & 0.6958 & ---    & ---    \\
+\texttt{Bur\_c6} (AFDB v4)      & 0.7521 & 0.7029 & ---    & ---    \\
+\texttt{Bur\_c6} (AFDB v6)      & 0.7474 & 0.7035 & 0.8035 & 0.6775 \\
+\midrule
+\texttt{ESM-2 650M}             & 0.7822 & 0.7383 & 0.8134 & 0.6884 \\
+\texttt{ESM2+WCN}               & 0.7871 & \textbf{0.7481} & 0.8219 & 0.7061 \\
+\texttt{ESM2+Add}               & 0.7936 & 0.7346 & 0.8269 & 0.7025 \\
+\texttt{ESM2+Bur}               & \textbf{0.7975} & 0.7429 & 0.8290 & 0.7066 \\
+\midrule
+\texttt{AlphaMissense}          & 0.7916 & 0.7438 & 0.8114 & 0.6880 \\
+\texttt{AM+WCN}                 & 0.7743 & 0.7392 & ---    & ---    \\
+\texttt{AM+Bur}                 & 0.7903 & 0.7370 & \textbf{0.8316} & \textbf{0.7098} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Paired gene-level comparisons ($n=27$) with 2,000-replicate bootstrap 95\% CIs, win counts, two-sided Wilcoxon $p$-values, and Holm--Bonferroni adjusted $p$-values ($p_{\mathrm{Holm}}$) within each test family.}
+\label{tab:bootstrap_holm}
+\resizebox{0.98\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Family / Metric} & \textbf{Paired Comparison} & \textbf{Mean $\Delta$} & \textbf{Bootstrap 95\% CI} & \textbf{Wins} & \textbf{Wilcoxon $p$} & \textbf{$p_{\mathrm{Holm}}$} \\
+\midrule
+\multicolumn{7}{l}{\textit{Family A: ESM-2 650M and Structural Controls (9 comparisons, AFDB v4)}} \\
+ROC-AUC & \texttt{Bur\_c6} vs.\ \texttt{WCN12}     & $+0.0370$ & $[+0.0202,\ +0.0554]$ & 21/27 & $2.67 \times 10^{-4}$ & $\mathbf{2.40 \times 10^{-3}}$ \\
+PR-AUC  & \texttt{ESM2+Bur} vs.\ \texttt{ESM2}     & $+0.0156$ & $[+0.0046,\ +0.0272]$ & 24/27 & $5.98 \times 10^{-4}$ & $\mathbf{4.78 \times 10^{-3}}$ \\
+ROC-AUC & \texttt{ESM2+Bur} vs.\ \texttt{ESM2+Add} & $+0.0039$ & $[+0.0016,\ +0.0062]$ & 20/27 & $4.61 \times 10^{-3}$ & $\mathbf{3.23 \times 10^{-2}}$ \\
+ROC-AUC & \texttt{Bur\_c6} vs.\ \texttt{Add}       & $+0.0058$ & $[+0.0015,\ +0.0099]$ & 19/27 & $1.62 \times 10^{-2}$ & $9.72 \times 10^{-2}$ \\
+PR-AUC  & \texttt{ESM2+Bur} vs.\ \texttt{ESM2+Add} & $+0.0021$ & $[+0.0007,\ +0.0035]$ & 17/27 & $1.87 \times 10^{-2}$ & $9.72 \times 10^{-2}$ \\
+ROC-AUC & \texttt{ESM2+Bur} vs.\ \texttt{ESM2+WCN} & $+0.0104$ & $[+0.0017,\ +0.0188]$ & 20/27 & $2.29 \times 10^{-2}$ & $9.72 \times 10^{-2}$ \\
+ROC-AUC & \texttt{ESM2+Bur} vs.\ \texttt{ESM2}     & $+0.0153$ & $[-0.0032,\ +0.0323]$ & 20/27 & $4.63 \times 10^{-2}$ & $1.39 \times 10^{-1}$ \\
+ROC-AUC & \texttt{ESM2+Add} vs.\ \texttt{ESM2}     & $+0.0114$ & $[-0.0061,\ +0.0283]$ & 19/27 & $1.11 \times 10^{-1}$ & $2.22 \times 10^{-1}$ \\
+ROC-AUC & \texttt{ESM2+WCN} vs.\ \texttt{ESM2}     & $+0.0049$ & $[-0.0156,\ +0.0234]$ & 17/27 & $1.85 \times 10^{-1}$ & $2.22 \times 10^{-1}$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Family B: AlphaMissense Benchmark and Stratified Controls (6 comparisons, AFDB v6)}} \\
+PR-AUC  & \texttt{AM+Bur} vs.\ \texttt{AM}         & $+0.0202$ & $[+0.0096,\ +0.0316]$ & 22/27 & $4.79 \times 10^{-4}$ & $\mathbf{2.87 \times 10^{-3}}$ \\
+ROC-AUC & \texttt{AM} vs.\ \texttt{Bur\_c6}        & $+0.0442$ & $[+0.0158,\ +0.0739]$ & 20/27 & $1.53 \times 10^{-3}$ & $\mathbf{7.65 \times 10^{-3}}$ \\
+ROC-AUC & \texttt{Disord} ($<70$): \texttt{AM+Bur} vs.\ \texttt{AM} & $-0.0300$ & $[-0.0806,\ +0.0220]$ & 10/26 & $8.42 \times 10^{-2}$ & $3.37 \times 10^{-1}$ \\
+ROC-AUC & \texttt{AM+WCN} vs.\ \texttt{AM}         & $-0.0173$ & $[-0.0391,\ +0.0007]$ & 10/27 & $2.90 \times 10^{-1}$ & $8.70 \times 10^{-1}$ \\
+ROC-AUC & \texttt{Folded} ($\ge 70$): \texttt{AM+Bur} vs.\ \texttt{AM} & $-0.0011$ & $[-0.0274,\ +0.0211]$ & 16/27 & $3.48 \times 10^{-1}$ & $8.70 \times 10^{-1}$ \\
+ROC-AUC & \texttt{AM+Bur} vs.\ \texttt{AM}         & $-0.0013$ & $[-0.0182,\ +0.0143]$ & 17/27 & $5.62 \times 10^{-1}$ & $8.70 \times 10^{-1}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Four disciplined findings emerge once Holm--Bonferroni adjustment and variant weighting are enforced:
+\begin{enumerate}
+    \item \textbf{Multiplicative Coupling Has a Small Specific Effect Over Additive Superposition:} After Holm adjustment across the 9-test \texttt{ESM-2} family, only three contrasts survive at $\alpha = 0.05$: \texttt{Bur\_c6} vs.\ \texttt{WCN12} ($+0.0370$, $p_{\mathrm{Holm}} = 2.40 \times 10^{-3}$), \texttt{PR\_ESM2+Bur} vs.\ \texttt{PR\_ESM2} ($+0.0156$, $p_{\mathrm{Holm}} = 4.78 \times 10^{-3}$), and \texttt{ESM2+Bur} vs.\ \texttt{ESM2+Add} ($+0.0039$, 95\% CI $[+0.0016, +0.0062]$, 20/27 wins, $p_{\mathrm{Holm}} = 3.23 \times 10^{-2}$). This $+0.0039$ margin matches the $+0.002$--$+0.005$ interaction magnitude observed on ProteinGym~\cite{Pirolo2026}. By contrast, the gene-mean ROC-AUC gain of \texttt{ESM2+Bur} over \texttt{ESM-2} ($+0.0153$) has a 95\% CI that includes zero ($[-0.0032, +0.0323]$) and $p_{\mathrm{Holm}} = 0.139$.
+    \item \textbf{Variant-Weighted Aggregation Changes the Model Ranking:} Because \textit{BRCA1} ($4{,}375$), \textit{MSH6} ($2{,}933$), and \textit{MSH2} ($2{,}461$) account for $44.7\%$ of all variants and contain extensive disordered segments where local packing underperforms, variant-weighted ROC-AUC shifts the top rank: \texttt{ESM2+WCN} ($0.7481$) exceeds \texttt{AlphaMissense} ($0.7438$) and \texttt{ESM2+Bur} ($0.7429$), while \texttt{ESM2+Add} ($0.7346$) drops below \texttt{ESM-2} alone ($0.7383$), and \texttt{AM+Bur} ($0.7370$) drops below \texttt{AlphaMissense} ($0.7438$). This confirms that BLOSUM62 is largely redundant with both \texttt{ESM-2} and \texttt{AlphaMissense} in large multidomain genes, and that global $\lambda = 1$ fusion is suboptimal when disordered genes dominate variant counts.
+    \item \textbf{PR-AUC Gains Are Statistically Consistent but Must Not Be Over-Interpreted:} Both \texttt{ESM2+Bur} ($+0.0156$, 24/27 wins, $p_{\mathrm{Holm}} = 4.78 \times 10^{-3}$) and \texttt{AM+Bur} ($+0.0202$, 22/27 wins, $p_{\mathrm{Holm}} = 2.87 \times 10^{-3}$) survive Holm adjustment on PR-AUC and also lift variant-weighted PR-AUC ($0.6884 \to 0.7066$ and $0.6880 \to 0.7098$, respectively). However, because gene-averaged PR-AUC ($0.811$--$0.832$) is substantially inflated by high pathogenic prevalence in smaller genes relative to variant-weighted PR-AUC ($0.688$--$0.710$), PR-AUC should be interpreted strictly as a secondary ranking diagnostic rather than a headline clinical metric.
+\end{enumerate}
+
+\subsection{Prevalence-Controlled PR-AUC and High-Specificity Tail Audit}
+
+Because \texttt{AM+Bur} yielded a clean null on global ROC-AUC ($\Delta = -0.0013$) alongside a Holm-significant gain on raw PR-AUC ($\Delta = +0.0202$, $p_{\mathrm{Holm}} = 2.87 \times 10^{-3}$), we tested explicitly whether the PR-AUC lift was a prevalence artifact or a genuine high-specificity tail effect. Across all 27 genes, we evaluated three diagnostic controls (Table~\ref{tab:tail_audit}): (i) 1:1 prevalence-balanced PR-AUC averaged over 50 random class-balanced subsamples per gene, (ii) PR-AUC computed strictly on each gene's minority class, and (iii) standardized partial ROC-AUC restricted to the clinically relevant high-specificity regime ($\mathrm{FPR} \le 0.10$).
+
+\begin{table}[htbp]
+\centering
+\caption{Prevalence and high-specificity tail audit for \texttt{AM+Bur} vs.\ \texttt{AlphaMissense} across 27 curated human disease genes (2,000-replicate gene-level bootstrap 95\% CIs and two-sided Wilcoxon $p$-values).}
+\label{tab:tail_audit}
+\resizebox{0.98\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Diagnostic Metric} & \textbf{AM} & \textbf{AM+Bur} & \textbf{Mean $\Delta$ (95\% Boot CI)} & \textbf{Wins} & \textbf{Wilcoxon $p$} \\
+\midrule
+PR-AUC (original prevalence)       & 0.8114 & 0.8316 & $+0.0202\ [+0.0096,\ +0.0316]$ & 22/27 & $4.79 \times 10^{-4}$ \\
+PR-AUC (1:1 balanced, 50 reps)     & 0.7809 & 0.8127 & $+0.0318\ [+0.0120,\ +0.0524]$ & 22/27 & $3.55 \times 10^{-3}$ \\
+PR-AUC (minority class per gene)   & 0.5542 & 0.5519 & $-0.0023\ [-0.0334,\ +0.0257]$ & 16/27 & $5.78 \times 10^{-1}$ \\
+Partial ROC-AUC ($\mathrm{FPR} \le 0.10$) & 0.6413 & 0.6883 & $+0.0470\ [+0.0236,\ +0.0704]$ & 22/27 & $2.09 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Removing prevalence imbalance increases rather than eliminates the PR-AUC gain ($0.7809 \to 0.8127$, $\Delta = +0.0318$, 95\% CI $[+0.0120, +0.0524]$, 22/27 wins, $p = 3.55 \times 10^{-3}$), and partial ROC-AUC at $\mathrm{FPR} \le 0.10$ rises by $+0.0470$ ($0.6413 \to 0.6883$, 95\% CI $[+0.0236, +0.0704]$, 22/27 wins, $p = 2.09 \times 10^{-4}$). Conversely, minority-class PR-AUC---which in pathogenic-enriched genes evaluates the benign tail---is strictly null ($\Delta = -0.0023$, $p = 0.578$). This asymmetry explains why global ROC-AUC is flat while top-rank precision improves: \texttt{AlphaMissense} compresses many high-risk substitutions near its upper ceiling ($0.95\text{--}1.00$), and explicit local burial breaks ties selectively in the ultra-high-specificity pathogenic core while offering no benefit on the benign or surface tail. Because this high-specificity tail lift was discovered post hoc on the initial 27-gene cohort---and because low benign counts ($N_{\mathrm{ben}} < 30$) can make $\mathrm{FPR} \le 0.10$ noisy---we conducted two strict follow-up tests with the metrics fixed in advance: (1) filtering the original cohort to genes with $N_{\mathrm{ben}} \ge 30$ and $N_{\mathrm{path}} \ge 30$ ($n = 22$ genes, 20,660 variants), and (2) running a fully disjoint prospective replication panel of 20 newly selected human disease genes with zero overlap against the initial 27 genes ($n = 20$ genes, 13,400 variants; \textit{CFTR, SERPINA1, ATP7B, POLG, RB1, PALB2, CHEK2, MUTYH, TSC2, PKP2, MYH7, SCN1A, HBB, MECP2, CDKN2A, SDHB, ACADVL, PMS2, BMPR2, KCNJ2}; \textit{CYP21A2, MEN1, COL1A1} skipped due to AlphaFoldDB HTTP 404).
+
+\begin{table}[htbp]
+\centering
+\caption{Strict $N_{\mathrm{ben}} \ge 30, N_{\mathrm{path}} \ge 30$ filter on the original cohort ($n=22$, 20,660 variants) and prospective replication on a disjoint 20-gene independent panel (13,400 variants, 0 overlapping genes).}
+\label{tab:prospective_repl}
+\resizebox{0.98\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Cohort} & \textbf{Pre-Specified Metric} & \textbf{AM} & \textbf{AM+Bur} & \textbf{Mean $\Delta$ (95\% Boot CI)} & \textbf{Wins} & \textbf{Wilcoxon $p$} \\
+\midrule
+Original ($N_{\mathrm{ben}} \ge 30$) & ROC-AUC (full) & 0.7936 & 0.7895 & $-0.0042\ [-0.0214,\ +0.0086]$ & 14/22 & $7.99 \times 10^{-1}$ \\
+$n=22$ genes, 20,660 vars & Partial ROC ($\mathrm{FPR} \le 0.10$) & 0.6512 & 0.6908 & $+0.0396\ [+0.0157,\ +0.0628]$ & \textbf{18/22} & $\mathbf{9.41 \times 10^{-4}}$ \\
+ & PR-AUC (1:1 balanced) & 0.7885 & 0.8126 & $+0.0241\ [+0.0062,\ +0.0409]$ & \textbf{17/22} & $\mathbf{1.03 \times 10^{-2}}$ \\
+\midrule
+Independent Replication & ROC-AUC (full) & 0.7680 & 0.7678 & $-0.0002\ [-0.0111,\ +0.0102]$ & 9/20 & $7.56 \times 10^{-1}$ \\
+$n=20$ new genes, 13,400 vars & Partial ROC ($\mathrm{FPR} \le 0.10$) & 0.6507 & 0.6780 & $+0.0273\ [+0.0097,\ +0.0452]$ & \textbf{15/20} & $\mathbf{1.53 \times 10^{-2}}$ \\
+ & PR-AUC (1:1 balanced) & 0.7710 & 0.7915 & $+0.0206\ [+0.0043,\ +0.0367]$ & \textbf{15/20} & $\mathbf{2.66 \times 10^{-2}}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:prospective_repl} shows exact qualitative and quantitative replication across both cohorts (42 genes with $N_{\mathrm{ben}} \ge 30$, 34,060 variants total). In the independent 20-gene panel, full ROC-AUC remains strictly null ($0.7680 \to 0.7678$, $\Delta = -0.0002$, $p = 0.756$), whereas pre-specified partial ROC-AUC at $\mathrm{FPR} \le 0.10$ replicates at $+0.0273$ (95\% CI $[+0.0097, +0.0452]$, 15/20 wins, $p = 1.53 \times 10^{-2}$; combined 33/42 wins across both filtered panels) and 1:1 balanced PR-AUC replicates at $+0.0206$ (95\% CI $[+0.0043, +0.0367]$, 15/20 wins, $p = 2.66 \times 10^{-2}$; combined 32/42 wins). Per-gene gains in the replication panel again track folded globular domains (\textit{POLG} $+0.092$, \textit{SDHB} $+0.085$, \textit{CDKN2A} $+0.082$, \textit{CFTR} $+0.064$, \textit{SERPINA1} $+0.063$, \textit{ATP7B} $+0.058$, \textit{CHEK2} $+0.057$, \textit{SCN1A} $+0.044$, \textit{ACADVL} $+0.042$), while losses occur in prosthetic/oligomeric (\textit{HBB} $-0.016$), disordered (\textit{MECP2} $-0.013$), interface (\textit{PKP2} $-0.048$), or ceiling-saturated (\textit{KCNJ2} $-0.064$, AM ROC $0.973$) proteins. Across all 42 filtered genes ($N_{\mathrm{ben}} \ge 30$, 34,060 variants), the median per-gene $\Delta\mathrm{pAUC}$ closely tracks the mean (Panel~1 median $+0.0365$, leave-top-3-out mean $+0.0246$; Replication median $+0.0275$, leave-top-3-out mean $+0.0170$; combined median $+0.0315$, leave-top-3-out mean $+0.0261$), confirming that the lift is broad rather than outlier-driven.
+
+Crucially, decomposing the 42-gene $\mathrm{pAUC}$ ($\mathrm{FPR} \le 0.10$) lift against matched structural controls exposes the exact mechanism: adding pure positional burial alone (\texttt{AM+WCN}) is statistically null ($0.6510 \to 0.6544$, $\Delta = +0.0034$, median $+0.0068$, 95\% CI $[-0.0097, +0.0159]$, 28/42 wins, $p = 9.41 \times 10^{-2}$), whereas both fixed additive coupling (\texttt{AM+Add}: $0.6849$, $\Delta = +0.0339$, median $+0.0330$, 95\% CI $[+0.0196, +0.0492]$, 34/42 wins, $p = 3.36 \times 10^{-5}$) and multiplicative coupling (\texttt{AM+Bur}: $0.6847$, $\Delta = +0.0338$, median $+0.0317$, 95\% CI $[+0.0188, +0.0493]$, 33/42 wins, $p = 3.84 \times 10^{-5}$) beat \texttt{AM+WCN} by $+0.0303$ (35/42 wins, $p = 3.93 \times 10^{-7}$) and tie each other to four decimal places (\texttt{AM+Bur} vs.\ \texttt{AM+Add}: $\Delta = -0.0001$, 95\% CI $[-0.0022, +0.0022]$, $p = 0.228$). Thus, while \texttt{AlphaMissense} already saturates pure positional burial (\texttt{WCN12}), explicit amino-acid substitution severity (\texttt{BLOSUM62}) combined with local packing---equally in additive or multiplicative form---breaks ties selectively in the high-specificity pathogenic ceiling.
+
+\subsection{Structural-Order Stratification ($\mathrm{pLDDT} \ge 70$ vs.\ $< 70$)}
+
+Stratifying variants by residue-level AlphaFold2 confidence (Figure~\ref{fig:plddt_bootstrap_v11}) confirms the structural-order boundary condition across both neural baselines. In disordered or low-confidence regions ($\mathrm{pLDDT} < 70$; 6,771--6,790 variants), \texttt{Bur\_c6} degrades toward chance ($0.574$ on AFDB v4; $0.613$ on AFDB v6), contributes zero signal to \texttt{ESM-2} ($0.675 \to 0.676$, $\Delta = +0.0015$, $p = 0.988$), and actively degrades \texttt{AlphaMissense} ($0.681 \to 0.651$, $\Delta = -0.0300$, 95\% CI $[-0.0806, +0.0220]$, 10/26 wins). In folded domains ($\mathrm{pLDDT} \ge 70$; 27 genes, 15,073 variants), \texttt{Bur\_c6} rises sharply ($0.727$ on v4; $0.715$ on v6), lifts \texttt{ESM-2 650M} at the statistical borderline ($0.775 \to 0.786$, $\Delta = +0.0107$, 19/27 wins, $p = 0.0521$), and remains neutral against structure-aware \texttt{AlphaMissense} ($0.779 \to 0.778$, $\Delta = -0.0011$, 95\% CI $[-0.0274, +0.0211]$, 16/27 wins). Because the disordered stratum contains only 23--26 genes and the folded \texttt{ESM-2} delta lies at the significance boundary, we frame this stratification as exploratory mechanistic evidence supporting a $\mathrm{pLDDT} \ge 70$ gating rule.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{clin_fig2_plddt_bootstrap_v11.pdf}
+    \caption{\textbf{Structural-order stratification and Holm-adjusted gene-level bootstrap inference.} Left: mean clinical ROC-AUC partitioned at AlphaFold2 $\mathrm{pLDDT} < 70$ (disordered) versus $\mathrm{pLDDT} \ge 70$ (folded), showing that \texttt{Bur\_c6} collapses in disordered segments and hurts \texttt{AlphaMissense} ($0.681 \to 0.651$), while concentrating its signal in folded domains. Right: 2,000-replicate gene-level bootstrap 95\% CIs annotated with Holm-adjusted $p$-values ($p_{\mathrm{H}}$).}
+    \label{fig:plddt_bootstrap_v11}
+\end{figure}
+
+% ============================================================
+% SECTION 4: EXPLORATORY APO-MONOMER AUDIT (35 CONJUGATED PROTEINS)
+% ============================================================
+\section[Apo-Monomer Audit]{Exploratory Apo-Monomer Audit Across Six Classes}
+
+To map where monomeric AlphaFold2 packing generalizes across broader human disease biology---and where missing non-protein components cause systematic failure---we ran an exploratory zero-training structural audit across 35 human disease genes grouped into six classical conjugated protein classes (11,585 Pathogenic and 11,166 Benign variants; 22,751 total ClinVar missense variants). This secondary cohort evaluates apo-monomer structural features (\texttt{BLOSUM62}, \texttt{pLDDT}, \texttt{WCN12}, \texttt{Bur\_c6}, and \texttt{Bur+pLDDT}) without prosthetic-group coordinates or neural predictors, and serves strictly as an exploratory apo-monomer structural stratification rather than a causal proof of conjugation chemistry.
+
+\begin{table}[htbp]
+\centering
+\caption{Exploratory apo-monomer ROC-AUC stratification across 35 human conjugated disease proteins (22,751 ClinVar variants) spanning six biochemical classes. \texttt{SOD1} ($<5$ benign variants) was excluded prior to scoring.}
+\label{tab:conjugated_classes}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Biochemical Class} & \textbf{Genes ($n$)} & \textbf{BLOSUM62} & \textbf{pLDDT} & \textbf{WCN12} & \textbf{Bur\_c6} & \textbf{Bur+pLDDT} \\
+\midrule
+1.\ Lipoproteins     & 6 & 0.728 & 0.658 & 0.725 & \textbf{0.793} & 0.779 \\
+2.\ Glycoproteins    & 6 & 0.718 & 0.650 & 0.734 & \textbf{0.810} & 0.804 \\
+3.\ Phosphoproteins  & 6 & 0.609 & 0.757 & 0.693 & 0.727 & \textbf{0.783} \\
+4.\ Metalloproteins  & 5 & 0.669 & 0.591 & 0.631 & \textbf{0.684} & 0.662 \\
+5.\ Chromoproteins   & 6 & 0.634 & 0.635 & 0.701 & 0.724 & \textbf{0.725} \\
+6.\ Nucleoproteins   & 6 & 0.550 & 0.656 & 0.673 & 0.667 & \textbf{0.682} \\
+\midrule
+\textbf{Global Mean} & \textbf{35} & \textbf{0.6507} & \textbf{0.6598} & \textbf{0.6949} & \textbf{0.7357} & \textbf{0.7412} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Across all 35 genes (Table~\ref{tab:conjugated_classes}, Figure~\ref{fig:conjugated_classes}), frozen \texttt{Bur\_c6} reaches a mean ROC-AUC of $0.7357$ (median $0.7829$), outperforming \texttt{BLOSUM62} by $+0.0850$ (31/35 wins, Wilcoxon $p = 4.56 \times 10^{-6}$), AlphaFold2 \texttt{pLDDT} by $+0.0759$ (26/35 wins, $p = 5.51 \times 10^{-4}$), and \texttt{WCN12} by $+0.0408$ (25/35 wins, $p = 2.43 \times 10^{-4}$). Discrimination peaks in self-contained globular folds---Glycoproteins ($0.810$: \textit{GBA1} $0.880$, \textit{GLA} $0.869$, \textit{F9} $0.835$, \textit{GAA} $0.797$, \textit{CFTR} $0.777$) and Lipoproteins ($0.793$: \textit{LDLR} $0.870$, \textit{NPC1} $0.826$, \textit{LPL} $0.816$, \textit{ABCA1} $0.814$)---and degrades in disordered signaling or DNA-repair scaffolds (\textit{BRCA1} $0.602$, \textit{MSH2} $0.582$, \textit{MSH6} $0.611$, \textit{MAPT} $0.520$) as well as oligomeric or prosthetic-dominated proteins (\textit{HBB} $0.517$, \textit{CA2} $0.483$, \textit{FTL} $0.458$) whose pathogenic variants disrupt heme pockets, metal shells, or quaternary interfaces absent from the apo-monomer.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{clin_fig3_conjugated_classes.pdf}
+    \caption{\textbf{Exploratory apo-monomer structural stratification across 35 human conjugated proteins (22,751 ClinVar variants).} Mean ROC-AUC across six biochemical classes comparing \texttt{BLOSUM62}, AlphaFold2 \texttt{pLDDT}, \texttt{WCN12}, frozen \texttt{Bur\_c6}, and \texttt{Bur+pLDDT}.}
+    \label{fig:conjugated_classes}
+\end{figure}
+
+% ============================================================
+% SECTION 5: DISCUSSION, CLINICAL CAVEATS, AND LIMITATIONS
+% ============================================================
+\section[Discussion]{Discussion, Clinical Caveats, and Limitations}
+
+Taken together, our audit supports a narrow, defensible scientific claim: across 27 curated human disease genes in ClinVar (21,874 variants), zero-parameter local side-chain packing (\texttt{Bur\_c6}, frozen from ProteinGym v1.3) achieves $\sim 95\text{--}96\%$ of the gene-averaged ROC-AUC of both \texttt{ESM-2 650M} and \texttt{AlphaMissense} ($0.747\text{--}0.752$ vs.\ $0.782$ and $0.792$), with multiplicative coupling contributing a small, Holm-significant $+0.0039$ margin over a fixed additive sum ($p_{\mathrm{Holm}} = 3.23 \times 10^{-2}$). Fusing local packing with sequence-only \texttt{ESM-2 650M} yields a modest gene-mean lift ($+0.0153$, bootstrap 95\% CI crossing zero) concentrated in folded domains ($\mathrm{pLDDT} \ge 70$), whereas structure-aware \texttt{AlphaMissense} already saturates global ROC-AUC ($\Delta = -0.0013$, $p_{\mathrm{Holm}} = 0.870$), leaving only localized gains in folded metabolic/lipid enzymes (7/8 genes, $+0.019$) and asymmetric high-specificity top-rank precision (1:1 balanced PR-AUC $+0.0318$, partial ROC-AUC at $\mathrm{FPR} \le 0.10$ $+0.0470$, $22/27$ wins, $p = 2.09 \times 10^{-4}$, with a clean null on minority-class PR-AUC)---an asymmetric tail effect that replicated prospectively on a disjoint 20-gene independent panel with $N_{\mathrm{ben}} \ge 30$ (13,400 variants: full ROC $\Delta = -0.0002$, partial ROC $\mathrm{FPR} \le 0.10$ $\Delta = +0.0273$, 15/20 wins, $p = 1.53 \times 10^{-2}$; 1:1 balanced PR-AUC $\Delta = +0.0206$, $p = 2.66 \times 10^{-2}$)).
+
+Five explicit limitations bound these findings and preclude claims of standalone clinical utility:
+
+\begin{enumerate}
+    \item \textbf{Partial Circularity of ClinVar Labels:} ClinVar pathogenic classifications routinely incorporate ACMG/AMP \textit{in silico} conservation and structural evidence (criterion PP3), while benign labels rely heavily on population allele frequencies. Part of the observed AUC for all three scorers (\texttt{Bur\_c6}, \texttt{ESM-2}, and \texttt{AlphaMissense}) reflects concordance with curation priors rather than independent prospective penetrance.
+    \item \textbf{Curated Panel Selection Bias:} Because our 27-gene cohort was assembled by combining ACMG SF genes with metabolic/lysosomal enzymes and gain-of-function controls (rather than sampling all ClinVar genes uniformly), panel-level averages are sensitive to gene composition and should be treated as an external exploratory validation rather than a clinical-grade benchmark.
+    \item \textbf{Additional Clinical Comparators:} While benchmarking against \texttt{AlphaMissense} directly tests structural saturation, supervised clinical meta-predictors (such as REVEL) and calibrated clinical language models (\texttt{ESM-1b} LLR) were not evaluated here.
+    \item \textbf{Fixed Unoptimized Fusion Weights and Aggregation Sensitivity:} Both the ensemble weight ($\lambda = 1$) and additive weights ($0.6 / 0.4$) were fixed without tuning on ClinVar. Under variant-weighted aggregation dominated by large partially disordered genes (\textit{BRCA1, MSH2, MSH6}), \texttt{ESM2+WCN} ($0.7481$) outperforms \texttt{ESM2+Bur} ($0.7429$) and \texttt{AlphaMissense} alone ($0.7438$) outperforms \texttt{AM+Bur} ($0.7370$).
+    \item \textbf{Apo-Monomer Blind Spots and AlphaFoldDB Chunking:} Monomeric local packing fails in disordered regions ($\mathrm{pLDDT} < 70$), multimeric interfaces (\textit{TNNI3, TNNT2, HBB}), prosthetic shells (\textit{FTL, CA2}), and gain-of-function regulators (\textit{PCSK9}), and requires fragment-stitching logic for ultra-long human proteins exceeding 2,700 residues (\textit{FBN1}).
+\end{enumerate}
+
+% ============================================================
+% SECTION 6: DECLARATIONS
+% ============================================================
+\section{Declarations}
+
+\subsection{Data and Code Availability}
+All clinical annotations are publicly accessible through the EBI Proteins Variation API (ClinVar), structural coordinates through the AlphaFold Protein Structure Database, and \texttt{AlphaMissense} predictions through EMBL-EBI AlphaFoldDB (CC BY 4.0). The reproducible Python audit script (\texttt{audit\_clinical\_27genes.py}), LaTeX source, and vector figures are archived in the accompanying Zenodo release and companion repository (\url{https://github.com/lctrnc/proteingym-local-packing-baseline}).
+
+\subsection{Licensing}
+The manuscript text and vector figures are released under the Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0). All accompanying source code and reproducible audit scripts are released under the PolyForm Noncommercial License 1.0.0 (source-available for academic, research, and noncommercial use). For commercial licensing inquiries or academic correspondence, contact \href{mailto:andrespirolo@gmail.com}{andrespirolo@gmail.com}.
+
+\subsection{Conflict of Interest and Ethics}
+The author declares no competing financial or non-financial interests. All analyses exclusively used de-identified, publicly aggregated variant classifications from ClinVar and public structural models from AlphaFoldDB; no human subjects or private patient records were accessed.
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\begin{thebibliography}{10}
+
+\bibitem{Cheng2023}
+Cheng, J., Novati, G., Pan, J., Bycroft, C., \v{Z}emgulyt\.{e}, A., Applebaum, T., Pritzel, A., Wong, L.~H., Zielinski, M., Sargeant, T., Schneider, R.~G., Senior, A.~W., Jumper, J., Hassabis, D., Kohli, P., \& Avsec, \v{Z}. (2023).
+Accurate proteome-wide missense variant effect prediction with AlphaMissense.
+\textit{Science}, 381(6664), eadg7492.
+\href{https://doi.org/10.1126/science.adg7492}{doi:10.1126/science.adg7492}
+
+\bibitem{Lin2023}
+Lin, Z., Akin, H., Rao, R., Hie, B., Zhu, Z., Lu, W., Smetanin, N., Verkuil, R., Kabeli, O., Shmueli, Y., dos Santos Costa, A., Fazel-Zarandi, M., Sercu, T., Candido, S., \& Rives, A. (2023).
+Evolutionary-scale prediction of atomic-level protein structure with a language model.
+\textit{Science}, 379(6637), 1123--1130.
+\href{https://doi.org/10.1126/science.ade2574}{doi:10.1126/science.ade2574}
+
+\bibitem{Landrum2020}
+Landrum, M.~J., Chitipiralla, S., Brown, G.~R., Chen, C., Gu, B., Hart, J., Hoffman, D., Jang, W., Kaur, K., Liu, C., Lyoshin, V., Maddipatla, Z., Maiti, R., Mitchell, J., O'Leary, N., Riley, G.~R., Shi, W., Zhou, G., Schneider, V., Maglott, D., Holmes, J.~B., \& Kattman, B.~L. (2020).
+ClinVar: improvements to accessing data.
+\textit{Nucleic Acids Research}, 48(D1), D835--D844.
+\href{https://doi.org/10.1093/nar/gkz972}{doi:10.1093/nar/gkz972}
+
+\bibitem{Jumper2021}
+Jumper, J., Evans, R., Pritzel, A., Green, T., Figurnov, M., Ronneberger, O., Tunyasuvunakool, K., Bates, R., \v{Z}\'idek, A., Potapenko, A., Bridgland, A., Meyer, C., Kohl, S.~A.~A., Ballard, A.~J., Cowie, A., Romera-Paredes, B., Nikolov, S., Jain, R., Adler, J., Back, T., Petersen, S., Reiman, D., Clancy, E., Zielinski, M., Steinegger, M., Pacholska, M., Berghammer, T., Bodenstein, S., Silver, D., Vinyals, O., Senior, A.~W., Kavukcuoglu, K., Kohli, P., \& Hassabis, D. (2021).
+Highly accurate protein structure prediction with AlphaFold.
+\textit{Nature}, 596(7873), 583--589.
+\href{https://doi.org/10.1038/s41586-021-03819-2}{doi:10.1038/s41586-021-03819-2}
+
+\bibitem{Henikoff1992}
+Henikoff, S., \& Henikoff, J.~G. (1992).
+Amino acid substitution matrices from protein blocks.
+\textit{Proceedings of the National Academy of Sciences}, 89(22), 10915--10919.
+\href{https://doi.org/10.1073/pnas.89.22.10915}{doi:10.1073/pnas.89.22.10915}
+
+\bibitem{Lin2008}
+Lin, C.-P., Huang, S.-W., Lai, Y.-L., Yen, S.-C., Shih, C.-H., Lu, C.-H., Huang, C.-C., \& Hwang, J.-K. (2008).
+Deriving protein dynamical properties from weighted protein contact number.
+\textit{Proteins: Structure, Function, and Bioinformatics}, 72(3), 929--935.
+\href{https://doi.org/10.1002/prot.21983}{doi:10.1002/prot.21983}
+
+\bibitem{Marcos2015}
+Marcos, M.~L., \& Echave, J. (2015).
+Too packed to change: side-chain packing and site-specific substitution rates in protein evolution.
+\textit{PeerJ}, 3, e911.
+\href{https://doi.org/10.7717/peerj.911}{doi:10.7717/peerj.911}
+
+\bibitem{Notin2023}
+Notin, P., Kollasch, A., Ritter, D., van Niekerk, L., Paul, S., Spinner, H., Rollins, N., Shaw, A., Orenbuch, R., Weitzman, R., Frazer, J., Dias, M., Franceschi, D., Gal, Y., \& Marks, D.~S. (2023).
+ProteinGym: Large-scale benchmarks for protein fitness prediction and design.
+\textit{Advances in Neural Information Processing Systems (NeurIPS 2023)}, Datasets and Benchmarks Track.
+\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC10723403/}
+
+\bibitem{Pirolo2026}
+Pirolo, A.~S. (2026).
+Local Packing and the Hidden Structural Signal in Protein Fitness Prediction: A 2.47-Million-Variant Biophysical Audit of Locality, Low-Homology Robustness, and Complementarity on ProteinGym v1.3 (Version 4.0).
+\textit{Zenodo}.
+\href{https://doi.org/10.5281/zenodo.24881771}{doi:10.5281/zenodo.24881771}
+
+\end{thebibliography}
+
+\end{document}
